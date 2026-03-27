@@ -1,0 +1,22 @@
+{
+  "total_return_pct": 6.73,
+  "benchmark_return_pct": 3.32,
+  "alpha_pct": 3.41,
+  "annual_return_pct": 5.91,
+  "sharpe_ratio": 0.363,
+  "sortino_ratio": 0.413,
+  "calmar_ratio": 0.424,
+  "max_drawdown_pct": -13.93,
+  "win_rate_pct": 58.62,
+  "n_trades": 29,
+  "avg_win_usd": 2630.59,
+  "avg_loss_usd": -2937.93,
+  "profit_factor": 1.268,
+  "final_capital_usd": 106629.35,
+  "initial_capital_usd": 100000,
+  "n_days_tested": 286,
+  "ticker": "AAPL",
+  "best_model": "GradientBoosting",
+  "model_accuracy": 0.514,
+  "model_roc_auc": 0.5287
+}
