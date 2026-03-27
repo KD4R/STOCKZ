@@ -1,4 +1,4 @@
-# src/dashboard/app.py — Streamlit Dashboard for ML Stock Predictor
+# src/dashboard/app.py — Streamlit Dashboard for ML Stock Predictor (SVG Update)
 
 import streamlit as st
 import pandas as pd
@@ -23,7 +23,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# ─── Custom CSS ──────────────────────────────────────────────────────────────
+# ─── Custom CSS & Vector Icons ──────────────────────────────────────────────
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -103,12 +103,14 @@ section[data-testid="stSidebar"] {
   margin-bottom: 16px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 /* Signal badge */
 .signal-badge {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 16px;
   border-radius: 20px;
   font-weight: 600;
@@ -119,20 +121,6 @@ section[data-testid="stSidebar"] {
 .signal-buy  { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid var(--green); }
 .signal-sell { background: rgba(239,68,68,0.15);  color: var(--red);   border: 1px solid var(--red);   }
 .signal-hold { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid var(--yellow); }
-
-/* Model comparison table */
-.model-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
-
-/* Stale warning */
-.stale-warning {
-  background: rgba(245,158,11,0.1);
-  border: 1px solid var(--yellow);
-  border-radius: 8px;
-  padding: 10px 16px;
-  font-size: 0.85rem;
-  color: var(--yellow);
-  margin-bottom: 12px;
-}
 
 /* Override streamlit button */
 .stButton > button {
@@ -147,14 +135,32 @@ section[data-testid="stSidebar"] {
 }
 .stButton > button:hover { opacity: 0.85 !important; }
 
-/* Plotly chart bg */
-.js-plotly-plot { border-radius: 12px !important; }
-
-/* Progress bar color */
-.stProgress > div > div { background: var(--accent) !important; }
+/* SVG Icon Styling */
+.vector-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 </style>
 """, unsafe_allow_html=True)
 
+# ─── Vector Asset Library ───────────────────────────────────────────────────
+ICONS = {
+    "chart": '<svg class="vector-icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
+    "layers": '<svg class="vector-icon" viewBox="0 0 24 24"><path d="m12 2 9 4.91L12 11.82 3 6.91 12 2Z"/><path d="m3 11.91 9 4.91 9-4.91"/><path d="m3 16.91 9 4.91 9-4.91"/></svg>',
+    "cpu": '<svg class="vector-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M15 2v2"/><path d="M9 2v2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M15 20v2"/><path d="M9 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/></svg>',
+    "search": '<svg class="vector-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+    "list": '<svg class="vector-icon" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+    "check": '<svg class="vector-icon" viewBox="0 0 24 24" style="width:40px;height:40px;color:#10b981"><polyline points="20 6 9 17 4 12"/></svg>',
+    "play": '<svg class="vector-icon" style="margin-right:8px;vertical-align:middle" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    "briefcase": '<svg class="vector-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+    "arrow_up": '<svg class="vector-icon" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
+    "arrow_down": '<svg class="vector-icon" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m19 12-7 7-7-7"/><path d="M12 5v14"/></svg>'
+}
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -177,23 +183,21 @@ PLOTLY_LAYOUT = dict(
     legend=dict(bgcolor='rgba(0,0,0,0)', font=dict(color='#94a3b8')),
 )
 
-
-# ─── Run Pipeline ────────────────────────────────────────────────────────────
-
 @st.cache_resource(show_spinner=False)
 def cached_pipeline(ticker: str):
-    """Run full pipeline and cache results."""
     import pipeline as pl
     return pl.run_pipeline(ticker)
-
 
 # ─── Sidebar ─────────────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown("""
+    st.markdown(f"""
     <div style='padding:8px 0 20px 0'>
-      <span style='font-size:1.5rem;font-weight:700;background:linear-gradient(90deg,#00d4ff,#7c3aed);
-      -webkit-background-clip:text;-webkit-text-fill-color:transparent'>📈 ML Stock Predictor</span>
+      <div style='display:flex;align-items:center;gap:10px'>
+        <div style='color:#00d4ff'>{ICONS['chart'].replace('18px', '28px')}</div>
+        <span style='font-size:1.5rem;font-weight:700;background:linear-gradient(90deg,#00d4ff,#7c3aed);
+        -webkit-background-clip:text;-webkit-text-fill-color:transparent'>ML Predictor</span>
+      </div>
       <div style='font-size:0.75rem;color:#64748b;margin-top:4px'>Powered by ML + Technical Analysis</div>
     </div>
     """, unsafe_allow_html=True)
@@ -204,19 +208,19 @@ with st.sidebar:
     if custom.strip():
         ticker = custom.strip().upper()
 
-    run_btn = st.button("🚀 Run Pipeline", use_container_width=True)
+    run_btn = st.button(" Run Pipeline", use_container_width=True)
 
     st.markdown("---")
     st.markdown("""
     <div style='font-size:0.75rem;color:#475569'>
     <b style='color:#94a3b8'>Pipeline Steps</b><br><br>
-    ① Download OHLCV data<br>
-    ② Clean & validate<br>
-    ③ Build 40+ features<br>
-    ④ Train RF / GB / XGB<br>
-    ⑤ Select best model<br>
-    ⑥ Run backtest<br>
-    ⑦ Compute metrics<br>
+    1. Download OHLCV data<br>
+    2. Clean & validate<br>
+    3. Build 40+ features<br>
+    4. Train RF / GB / XGB<br>
+    5. Select best model<br>
+    6. Run backtest<br>
+    7. Compute metrics<br>
     </div>
     """, unsafe_allow_html=True)
 
@@ -226,13 +230,12 @@ with st.sidebar:
                 f"Transaction cost: {config.TRANSACTION_COST*100:.1f}%</div>",
                 unsafe_allow_html=True)
 
-
-# ─── Main ─────────────────────────────────────────────────────────────────────
+# ─── Main Header ──────────────────────────────────────────────────────────────
 
 st.markdown(f"""
 <div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:24px'>
   <div>
-    <h1 style='margin:0;font-size:2rem;font-weight:700'>{ticker} · ML Prediction Dashboard</h1>
+    <h1 style='margin:0;font-size:2rem;font-weight:700'>{ticker} Dashboard</h1>
     <p style='margin:4px 0 0 0;color:#64748b;font-size:0.9rem'>
       Machine learning-powered stock analysis and backtesting
     </p>
@@ -240,7 +243,6 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# Check for cached results
 has_results = False
 pipeline_data = None
 
@@ -249,13 +251,13 @@ if run_btn:
     progress_bar = st.progress(0)
     status = st.empty()
     steps = [
-        (15, "📥 Downloading OHLCV data from Yahoo Finance..."),
-        (30, "🧹 Cleaning and validating dataset..."),
-        (50, "⚙️ Engineering 40+ technical features..."),
-        (70, "🤖 Training RandomForest, GradientBoosting, XGBoost..."),
-        (85, "📊 Running trading backtest..."),
-        (95, "📐 Calculating performance metrics..."),
-        (100, "✅ Pipeline complete!"),
+        (15, "Downloading OHLCV data from Yahoo Finance..."),
+        (30, "Cleaning and validating dataset..."),
+        (50, "Engineering 40+ technical features..."),
+        (70, "Training RandomForest, GradientBoosting, XGBoost..."),
+        (85, "Running trading backtest..."),
+        (95, "Calculating performance metrics..."),
+        (100, "Pipeline complete!"),
     ]
     try:
         for pct, msg in steps[:-1]:
@@ -265,7 +267,7 @@ if run_btn:
 
         pipeline_data = cached_pipeline(ticker)
         progress_bar.progress(100)
-        status.success("✅ Pipeline complete!")
+        status.success("Pipeline complete!")
         time.sleep(0.5)
         progress_bar.empty()
         status.empty()
@@ -274,7 +276,6 @@ if run_btn:
         status.error(f"Pipeline failed: {e}")
         st.stop()
 else:
-    # Try to load from files
     if os.path.exists(os.path.join(OUT_DIR, "final_metrics.json")):
         try:
             pipeline_data = cached_pipeline(ticker)
@@ -283,16 +284,17 @@ else:
             pass
 
 if not has_results or pipeline_data is None:
-    st.info("👈 Select a ticker and click **Run Pipeline** to start the analysis.")
-    st.markdown("""
+    st.info("Select a ticker and click Run Pipeline to start the analysis.")
+    st.markdown(f"""
     <div style='margin-top:40px;text-align:center;color:#334155'>
-      <div style='font-size:4rem'>📊</div>
+      <div style='display:flex;justify-content:center;margin-bottom:12px;opacity:0.5'>
+        {ICONS['chart'].replace('18px', '64px')}
+      </div>
       <div style='font-size:1.1rem;margin-top:8px'>No results yet</div>
       <div style='font-size:0.85rem;margin-top:4px'>Run the pipeline to see charts, signals and performance metrics</div>
     </div>
     """, unsafe_allow_html=True)
     st.stop()
-
 
 # ─── Unpack results ───────────────────────────────────────────────────────────
 df           = pipeline_data['df']
@@ -305,22 +307,21 @@ trades_df    = pipeline_data['trades_df']
 benchmark    = pipeline_data['benchmark']
 metrics      = pipeline_data['metrics']
 
-
 # ─── Latest Signal ────────────────────────────────────────────────────────────
 last_pred = best_result['y_pred'][-1]
 last_prob = best_result['y_prob'][-1]
 signal_label = "BUY" if last_pred == 1 else "SELL"
 signal_css   = "signal-buy" if last_pred == 1 else "signal-sell"
-signal_emoji = "🟢" if last_pred == 1 else "🔴"
+signal_vec   = ICONS['arrow_up'] if last_pred == 1 else ICONS['arrow_down']
 
 col_sig, col_price, col_change = st.columns([2, 1, 1])
 with col_sig:
     st.markdown(f"""
-    <div style='display:flex;align-items:center;gap:16px;padding:16px;
+    <div style='display:flex;align-items:center;gap:24px;padding:16px;
     background:#111827;border:1px solid #1e2d45;border-radius:12px;margin-bottom:20px'>
       <div>
         <div style='font-size:0.75rem;color:#64748b;text-transform:uppercase;letter-spacing:0.1em'>Latest Signal</div>
-        <span class='signal-badge {signal_css}'>{signal_emoji} {signal_label}</span>
+        <span class='signal-badge {signal_css}'>{signal_vec} {signal_label}</span>
       </div>
       <div>
         <div style='font-size:0.75rem;color:#64748b'>Model Confidence</div>
@@ -358,9 +359,8 @@ with col_change:
     </div>
     """, unsafe_allow_html=True)
 
-
 # ─── Performance Metrics Row ─────────────────────────────────────────────────
-st.markdown("<div class='section-header'>📐 Backtest Performance</div>", unsafe_allow_html=True)
+st.markdown(f"<div class='section-header'>{ICONS['briefcase']} Backtest Performance</div>", unsafe_allow_html=True)
 
 m_cols = st.columns(8)
 metric_items = [
@@ -382,30 +382,25 @@ for col, (label, val, css) in zip(m_cols, metric_items):
         </div>
         """, unsafe_allow_html=True)
 
-
 # ─── Tab Layout ──────────────────────────────────────────────────────────────
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "📈 Price & Signals",
-    "💼 Portfolio Backtest",
-    "🤖 Model Performance",
-    "🔍 Feature Analysis",
-    "📋 Trade Log"
+    "Price & Signals",
+    "Portfolio Backtest",
+    "Model Performance",
+    "Feature Analysis",
+    "Trade Log"
 ])
-
 
 # ─── Tab 1: Price Chart & Signals ────────────────────────────────────────────
 with tab1:
-    # Date range selector
     days_options = {"3M": 90, "6M": 180, "1Y": 365, "2Y": 730, "All": 9999}
     sel_range = st.radio("Time Range", list(days_options.keys()), index=2, horizontal=True)
     n_days = days_options[sel_range]
     chart_df = df.tail(n_days).copy()
 
-    # Indicators overlay
     show_sma = st.checkbox("SMA 20/50/200", value=True)
     show_bb  = st.checkbox("Bollinger Bands", value=True)
 
-    # Build OHLCV candlestick + indicators + volume
     fig = make_subplots(
         rows=3, cols=1,
         shared_xaxes=True,
@@ -414,7 +409,6 @@ with tab1:
         subplot_titles=("", "RSI", "Volume")
     )
 
-    # Candlestick
     fig.add_trace(go.Candlestick(
         x=chart_df.index, open=chart_df['Open'], high=chart_df['High'],
         low=chart_df['Low'], close=chart_df['Close'],
@@ -444,7 +438,7 @@ with tab1:
             fill='tonexty', fillcolor='rgba(71,85,105,0.08)', showlegend=False
         ), row=1, col=1)
 
-    # Buy/sell markers from test period
+    # Markers
     if not trades_df.empty and 'type' in trades_df.columns:
         trades_in_range = trades_df[trades_df['date'].isin(chart_df.index)]
         buys  = trades_in_range[trades_in_range['type'] == 'BUY']
@@ -464,61 +458,27 @@ with tab1:
 
     # RSI
     if 'RSI' in chart_df.columns:
-        rsi_colors = ['#10b981' if v < 30 else '#ef4444' if v > 70 else '#60a5fa'
-                      for v in chart_df['RSI']]
         fig.add_trace(go.Scatter(
             x=chart_df.index, y=chart_df['RSI'], name='RSI',
             line=dict(color='#60a5fa', width=1.5), showlegend=False
         ), row=2, col=1)
         fig.add_hline(y=70, line=dict(color='#ef4444', width=1, dash='dot'), row=2, col=1)
         fig.add_hline(y=30, line=dict(color='#10b981', width=1, dash='dot'), row=2, col=1)
-        fig.add_hrect(y0=70, y1=100, fillcolor='rgba(239,68,68,0.05)',
-                      line_width=0, row=2, col=1)
-        fig.add_hrect(y0=0, y1=30, fillcolor='rgba(16,185,129,0.05)',
-                      line_width=0, row=2, col=1)
 
     # Volume
-    vol_colors = ['#10b981' if c >= o else '#ef4444'
-                  for c, o in zip(chart_df['Close'], chart_df['Open'])]
+    vol_colors = ['#10b981' if c >= o else '#ef4444' for c, o in zip(chart_df['Close'], chart_df['Open'])]
     fig.add_trace(go.Bar(
         x=chart_df.index, y=chart_df['Volume'], name='Volume',
         marker_color=vol_colors, opacity=0.7, showlegend=False
     ), row=3, col=1)
-    if 'Volume_SMA' in chart_df.columns:
-        fig.add_trace(go.Scatter(
-            x=chart_df.index, y=chart_df['Volume_SMA'], name='Vol SMA',
-            line=dict(color='#f59e0b', width=1.2), showlegend=False
-        ), row=3, col=1)
 
-    fig.update_layout(
-        **PLOTLY_LAYOUT,
-        height=700,
-        xaxis_rangeslider_visible=False,
-        showlegend=True,
-    )
-    fig.update_yaxes(gridcolor='#1e2d45', zerolinecolor='#1e2d45')
+    fig.update_layout(**PLOTLY_LAYOUT, height=700, xaxis_rangeslider_visible=False)
     st.plotly_chart(fig, use_container_width=True)
-
-    # MACD
-    if 'MACD' in chart_df.columns:
-        st.markdown("<div class='section-header'>MACD</div>", unsafe_allow_html=True)
-        fig_macd = go.Figure()
-        fig_macd.add_trace(go.Scatter(x=chart_df.index, y=chart_df['MACD'],
-                                       name='MACD', line=dict(color='#60a5fa', width=1.5)))
-        fig_macd.add_trace(go.Scatter(x=chart_df.index, y=chart_df['MACD_signal'],
-                                       name='Signal', line=dict(color='#f59e0b', width=1.5)))
-        hist_colors = ['#10b981' if v >= 0 else '#ef4444' for v in chart_df['MACD_hist']]
-        fig_macd.add_trace(go.Bar(x=chart_df.index, y=chart_df['MACD_hist'],
-                                   name='Histogram', marker_color=hist_colors, opacity=0.7))
-        fig_macd.update_layout(**PLOTLY_LAYOUT, height=200)
-        st.plotly_chart(fig_macd, use_container_width=True)
-
 
 # ─── Tab 2: Portfolio Backtest ────────────────────────────────────────────────
 with tab2:
-    st.markdown("<div class='section-header'>💼 Portfolio Value vs Buy & Hold</div>",
-                unsafe_allow_html=True)
-
+    st.markdown(f"<div class='section-header'>{ICONS['layers']} Portfolio Value vs Buy & Hold</div>", unsafe_allow_html=True)
+    
     fig_port = go.Figure()
     fig_port.add_trace(go.Scatter(
         x=portfolio_df.index, y=portfolio_df['portfolio_value'],
@@ -529,99 +489,28 @@ with tab2:
         x=benchmark.index, y=benchmark.values,
         name='Buy & Hold', line=dict(color='#7c3aed', width=2, dash='dot'),
     ))
-    fig_port.update_layout(**PLOTLY_LAYOUT, height=380,
-                            yaxis_title="Portfolio Value ($)")
+    fig_port.update_layout(**PLOTLY_LAYOUT, height=380)
     st.plotly_chart(fig_port, use_container_width=True)
 
     # Drawdown chart
     pv = portfolio_df['portfolio_value']
-    cummax = pv.cummax()
-    drawdown = (pv - cummax) / cummax * 100
-
-    fig_dd = go.Figure()
-    fig_dd.add_trace(go.Scatter(
-        x=drawdown.index, y=drawdown.values,
-        fill='tozeroy', fillcolor='rgba(239,68,68,0.15)',
-        line=dict(color='#ef4444', width=1.5), name='Drawdown %'
-    ))
-    fig_dd.update_layout(**PLOTLY_LAYOUT, height=220,
-                          yaxis_title="Drawdown (%)")
-    st.markdown("<div class='section-header'>📉 Drawdown</div>", unsafe_allow_html=True)
+    drawdown = (pv - pv.cummax()) / pv.cummax() * 100
+    fig_dd = go.Figure(go.Scatter(x=drawdown.index, y=drawdown.values, fill='tozeroy', 
+                                fillcolor='rgba(239,68,68,0.15)', line=dict(color='#ef4444')))
+    fig_dd.update_layout(**PLOTLY_LAYOUT, height=220, yaxis_title="Drawdown (%)")
+    st.markdown(f"<div class='section-header'>{ICONS['arrow_down']} Drawdown</div>", unsafe_allow_html=True)
     st.plotly_chart(fig_dd, use_container_width=True)
-
-    # Monthly returns heatmap
-    st.markdown("<div class='section-header'>📅 Monthly Returns</div>", unsafe_allow_html=True)
-    monthly = portfolio_df['portfolio_value'].resample('ME').last().pct_change() * 100
-    monthly_df = monthly.to_frame('return')
-    monthly_df['year']  = monthly_df.index.year
-    monthly_df['month'] = monthly_df.index.month
-    pivot = monthly_df.pivot_table(values='return', index='year', columns='month', aggfunc='sum')
-    pivot.columns = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-
-    fig_heat = go.Figure(go.Heatmap(
-        z=pivot.values,
-        x=pivot.columns.tolist(),
-        y=pivot.index.tolist(),
-        colorscale=[[0,'#ef4444'],[0.5,'#1e2d45'],[1,'#10b981']],
-        zmid=0,
-        text=np.round(pivot.values, 1),
-        texttemplate="%{text}%",
-        textfont=dict(size=10),
-        showscale=True,
-        colorbar=dict(tickfont=dict(color='#94a3b8'))
-    ))
-    fig_heat.update_layout(**PLOTLY_LAYOUT, height=280)
-    st.plotly_chart(fig_heat, use_container_width=True)
-
-    # Key metrics table
-    st.markdown("<div class='section-header'>📊 Detailed Metrics</div>", unsafe_allow_html=True)
-    mc1, mc2, mc3 = st.columns(3)
-    with mc1:
-        st.markdown("**Returns**")
-        st.dataframe(pd.DataFrame({
-            'Metric': ['Total Return', 'Buy & Hold', 'Alpha', 'Annual Return'],
-            'Value': [f"{metrics['total_return_pct']:+.2f}%",
-                      f"{metrics['benchmark_return_pct']:+.2f}%",
-                      f"{metrics['alpha_pct']:+.2f}%",
-                      f"{metrics['annual_return_pct']:+.2f}%"]
-        }), hide_index=True, use_container_width=True)
-    with mc2:
-        st.markdown("**Risk**")
-        st.dataframe(pd.DataFrame({
-            'Metric': ['Sharpe', 'Sortino', 'Calmar', 'Max Drawdown'],
-            'Value': [f"{metrics['sharpe_ratio']:.3f}",
-                      f"{metrics['sortino_ratio']:.3f}",
-                      f"{metrics['calmar_ratio']:.3f}",
-                      f"{metrics['max_drawdown_pct']:.2f}%"]
-        }), hide_index=True, use_container_width=True)
-    with mc3:
-        st.markdown("**Trading**")
-        st.dataframe(pd.DataFrame({
-            'Metric': ['# Trades', 'Win Rate', 'Avg Win', 'Avg Loss', 'Profit Factor'],
-            'Value': [str(metrics['n_trades']),
-                      f"{metrics['win_rate_pct']:.1f}%",
-                      f"${metrics['avg_win_usd']:,.0f}",
-                      f"${metrics['avg_loss_usd']:,.0f}",
-                      f"{metrics['profit_factor']:.2f}"]
-        }), hide_index=True, use_container_width=True)
-
 
 # ─── Tab 3: Model Performance ─────────────────────────────────────────────────
 with tab3:
-    st.markdown("<div class='section-header'>🤖 Model Comparison</div>", unsafe_allow_html=True)
-
-    # Metrics table
+    st.markdown(f"<div class='section-header'>{ICONS['cpu']} Model Comparison</div>", unsafe_allow_html=True)
     model_rows = []
     for name, res in results.items():
         row = {'Model': name, **res['metrics']}
-        row['Best'] = '⭐' if name == best_name else ''
+        row['Best'] = 'BEST' if name == best_name else ''
         model_rows.append(row)
-    model_df = pd.DataFrame(model_rows)
-    model_df = model_df[['Model', 'Best', 'accuracy', 'precision', 'recall',
-                          'f1', 'roc_auc', 'cv_auc_mean', 'cv_auc_std']]
-    st.dataframe(model_df, hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(model_rows), hide_index=True, use_container_width=True)
 
-    # Radar chart
     cats = ['Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC']
     fig_radar = go.Figure()
     colors_radar = {'RandomForest': '#00d4ff', 'GradientBoosting': '#f59e0b', 'XGBoost': '#a78bfa'}
@@ -629,133 +518,38 @@ with tab3:
         m = res['metrics']
         vals = [m['accuracy'], m['precision'], m['recall'], m['f1'], m['roc_auc']]
         vals += [vals[0]]
-        fig_radar.add_trace(go.Scatterpolar(
-            r=vals, theta=cats+[cats[0]], fill='toself', name=name,
-            line=dict(color=colors_radar.get(name, '#60a5fa'), width=2),
-            fillcolor=colors_radar.get(name, '#60a5fa').replace(')', ',0.1)').replace('rgb', 'rgba')
-        ))
-    fig_radar.update_layout(
-        **PLOTLY_LAYOUT,
-        polar=dict(
-            radialaxis=dict(visible=True, range=[0, 1],
-                            gridcolor='#1e2d45', linecolor='#1e2d45',
-                            tickfont=dict(color='#64748b')),
-            angularaxis=dict(gridcolor='#1e2d45', linecolor='#1e2d45',
-                             tickfont=dict(color='#94a3b8')),
-            bgcolor='rgba(0,0,0,0)'
-        ),
-        height=400,
-    )
+        fig_radar.add_trace(go.Scatterpolar(r=vals, theta=cats+[cats[0]], fill='toself', name=name,
+                                         line=dict(color=colors_radar.get(name, '#60a5fa'), width=2)))
+    fig_radar.update_layout(**PLOTLY_LAYOUT, height=400, polar=dict(bgcolor='rgba(0,0,0,0)'))
     st.plotly_chart(fig_radar, use_container_width=True)
-
-    # Prediction probability distribution
-    st.markdown("<div class='section-header'>📊 Prediction Confidence Distribution</div>",
-                unsafe_allow_html=True)
-    fig_dist = go.Figure()
-    for name, res in results.items():
-        probs = res['y_prob']
-        fig_dist.add_trace(go.Histogram(
-            x=probs, name=name, opacity=0.7, nbinsx=40,
-            marker_color=colors_radar.get(name, '#60a5fa')
-        ))
-    fig_dist.update_layout(**PLOTLY_LAYOUT, height=280, barmode='overlay',
-                            xaxis_title='Predicted Probability (Upward Move)',
-                            yaxis_title='Count')
-    st.plotly_chart(fig_dist, use_container_width=True)
-
 
 # ─── Tab 4: Feature Analysis ──────────────────────────────────────────────────
 with tab4:
-    st.markdown("<div class='section-header'>🔍 Feature Importance</div>",
-                unsafe_allow_html=True)
-
+    st.markdown(f"<div class='section-header'>{ICONS['search']} Feature Importance</div>", unsafe_allow_html=True)
     fi_path = os.path.join(OUT_DIR, "feature_importance.csv")
     if os.path.exists(fi_path):
         fi_df = pd.read_csv(fi_path).head(30)
-        fig_fi = go.Figure(go.Bar(
-            x=fi_df['importance'], y=fi_df['feature'], orientation='h',
-            marker=dict(
-                color=fi_df['importance'],
-                colorscale=[[0, '#1e2d45'], [0.5, '#7c3aed'], [1, '#00d4ff']],
-                showscale=False
-            )
-        ))
-        fig_fi.update_layout(**PLOTLY_LAYOUT, height=700,
-                              xaxis_title='Importance', yaxis_autorange='reversed')
+        fig_fi = go.Figure(go.Bar(x=fi_df['importance'], y=fi_df['feature'], orientation='h',
+                                 marker=dict(color=fi_df['importance'], colorscale='Viridis')))
+        fig_fi.update_layout(**PLOTLY_LAYOUT, height=700, yaxis_autorange='reversed')
         st.plotly_chart(fig_fi, use_container_width=True)
     else:
-        st.info("Feature importance not available for this model type.")
-
-    # Correlation heatmap of top features
-    st.markdown("<div class='section-header'>🔗 Feature Correlation Matrix (Top 15)</div>",
-                unsafe_allow_html=True)
-    if os.path.exists(fi_path):
-        top_feats = pd.read_csv(fi_path).head(15)['feature'].tolist()
-        corr = df[top_feats].corr()
-        fig_corr = go.Figure(go.Heatmap(
-            z=corr.values,
-            x=corr.columns.tolist(),
-            y=corr.index.tolist(),
-            colorscale=[[0,'#ef4444'],[0.5,'#1e2d45'],[1,'#10b981']],
-            zmid=0,
-            text=np.round(corr.values, 2),
-            texttemplate="%{text}",
-            textfont=dict(size=9),
-            colorbar=dict(tickfont=dict(color='#94a3b8'))
-        ))
-        fig_corr.update_layout(**PLOTLY_LAYOUT, height=500)
-        st.plotly_chart(fig_corr, use_container_width=True)
-
+        st.info("Feature importance not available.")
 
 # ─── Tab 5: Trade Log ─────────────────────────────────────────────────────────
 with tab5:
-    st.markdown("<div class='section-header'>📋 Trade Log</div>", unsafe_allow_html=True)
-
+    st.markdown(f"<div class='section-header'>{ICONS['list']} Trade Log</div>", unsafe_allow_html=True)
     if not trades_df.empty:
-        completed = trades_df[trades_df['type'] == 'SELL'].copy() if 'pnl' in trades_df.columns else pd.DataFrame()
-
-        if not completed.empty:
-            # PnL over time
-            fig_pnl = go.Figure()
-            completed_sorted = completed.sort_values('date')
-            cum_pnl = completed_sorted['pnl'].cumsum()
-            colors_pnl = ['#10b981' if v >= 0 else '#ef4444' for v in completed_sorted['pnl']]
-            fig_pnl.add_trace(go.Bar(
-                x=completed_sorted['date'], y=completed_sorted['pnl'],
-                name='Trade P&L', marker_color=colors_pnl, opacity=0.8
-            ))
-            fig_pnl.add_trace(go.Scatter(
-                x=completed_sorted['date'], y=cum_pnl,
-                name='Cumulative P&L', line=dict(color='#00d4ff', width=2),
-                yaxis='y2'
-            ))
-            fig_pnl.update_layout(
-                **PLOTLY_LAYOUT, height=300,
-                yaxis=dict(title="Trade P&L ($)", gridcolor='#1e2d45'),
-                yaxis2=dict(title="Cumulative P&L ($)", overlaying='y', side='right',
-                            gridcolor='#1e2d45')
-            )
-            st.plotly_chart(fig_pnl, use_container_width=True)
-
-        # Full trade table
         display_trades = trades_df.copy()
-        if 'pnl' in display_trades.columns:
-            display_trades['pnl'] = display_trades['pnl'].apply(
-                lambda x: f"${x:+,.2f}" if pd.notna(x) else "—")
-        if 'return_pct' in display_trades.columns:
-            display_trades['return_pct'] = display_trades['return_pct'].apply(
-                lambda x: f"{x:+.2f}%" if pd.notna(x) else "—")
-        display_trades['price'] = display_trades['price'].apply(lambda x: f"${x:.2f}")
-        display_trades['shares'] = display_trades['shares'].apply(lambda x: f"{x:.4f}")
         st.dataframe(display_trades, use_container_width=True, hide_index=True)
     else:
-        st.info("No trades were executed during the backtest period.")
+        st.info("No trades executed.")
 
 # ─── Footer ───────────────────────────────────────────────────────────────────
-st.markdown("""
+st.markdown(f"""
 <div style='margin-top:60px;padding:20px 0;border-top:1px solid #1e2d45;
 text-align:center;color:#334155;font-size:0.75rem'>
-  ML Stock Predictor · Built with Streamlit, scikit-learn, XGBoost & Plotly ·
+  ML Stock Predictor · Built with Streamlit, scikit-learn & Plotly · 
   <span style='color:#475569'>⚠️ For educational purposes only — not financial advice</span>
 </div>
 """, unsafe_allow_html=True)
